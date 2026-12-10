@@ -57,9 +57,9 @@ The database is created and seeded automatically when the backend starts (only i
 
 | USN          | Password      | Name         | What it shows                                    |
 |--------------|---------------|--------------|--------------------------------------------------|
-| `1RV22CS001` | `Student@123` | Aarav Sharma | High scorer, all courses passed                  |
-| `1RV22CS002` | `Student@123` | Diya Patel   | Average marks, attendance shortage in CS403 (72.5%) |
-| `1RV22CS003` | `Student@123` | Rohan Kumar  | Failed courses (backlogs), several shortages     |
+| `1MS23AI001` | `1234` | Aarav Sharma | High scorer, all courses passed                  |
+| `1MS23AI002` | `1234` | Diya Patel   | Average marks, attendance shortage in CS403 (72.5%) |
+| `1MS23AI003` | `1234` | Rohan Kumar  | Failed courses (backlogs), several shortages     |
 
 > These are demo credentials. They are seeded in every environment, including production, so
 > change `backend/app/seed.py` before exposing a real deployment.
