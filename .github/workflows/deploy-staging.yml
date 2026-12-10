@@ -1,0 +1,44 @@
+name: Deploy - Staging
+
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci-test.yml
+
+  deploy:
+    name: Build images + Ansible dry run (staging)
+    needs: test
+    runs-on: ubuntu-latest
+    environment: staging
+    env:
+      IMAGE_TAG: staging-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and tag container images
+        run: |
+          docker compose build
+          docker image ls "college-portal-*"
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install Ansible
+        run: pip install ansible-core
+
+      - name: Ansible syntax check
+        run: ansible-playbook -i ansible/inventory/hosts.ini ansible/playbook.yml --syntax-check
+
+      - name: Ansible dry run against staging
+        run: ansible-playbook -i ansible/inventory/hosts.ini ansible/playbook.yml --limit staging --check --diff

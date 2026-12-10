@@ -1,0 +1,78 @@
+# Deploy the College Portal with Docker Compose.
+#   Dry run: ansible-playbook -i ansible/inventory/hosts.ini ansible/playbook.yml --limit staging --check --diff
+#   Deploy:  ansible-playbook -i ansible/inventory/hosts.ini ansible/playbook.yml --limit staging
+- name: Deploy College Portal
+  hosts: all
+  gather_facts: true
+  vars:
+    repo_root: "{{ playbook_dir }}/.."
+
+  tasks:
+    - name: Install Docker engine and Compose plugin (Debian/Ubuntu, opt-in)
+      ansible.builtin.apt:
+        name: [docker.io, docker-compose-v2]
+        state: present
+        update_cache: true
+      become: true
+      when: install_docker | bool and ansible_os_family == "Debian"
+
+    - name: Verify Docker and Docker Compose are available
+      ansible.builtin.command: docker compose version
+      changed_when: false
+      check_mode: false
+
+    - name: Create deployment directories
+      ansible.builtin.file:
+        path: "{{ app_dir }}/{{ item }}"
+        state: directory
+        mode: "0755"
+      loop: ["", backend, frontend]
+
+    - name: Copy application source
+      ansible.builtin.copy:
+        src: "{{ repo_root }}/{{ item }}"
+        dest: "{{ app_dir }}/{{ item | dirname }}/"
+        mode: preserve
+      loop: "{{ deploy_files }}"
+
+    - name: Render environment-specific .env
+      ansible.builtin.template:
+        src: templates/env.j2
+        dest: "{{ app_dir }}/.env"
+        mode: "0600"
+      diff: false  # never print JWT_SECRET
+
+    - name: Build and (re)start containers
+      ansible.builtin.command:
+        cmd: docker compose -p {{ compose_project }} up -d --build --remove-orphans
+        chdir: "{{ app_dir }}"
+      register: compose_up
+      # compose reports "Running" for untouched containers; anything else means a change
+      changed_when: compose_up.stderr is search('Created|Recreated|Started')
+      # In --check mode app_dir may not exist yet, and there is nothing to simulate here
+      when: not ansible_check_mode
+
+    - name: Health check - backend /health
+      ansible.builtin.uri:
+        url: "http://{{ health_host }}:{{ backend_port }}/health"
+        return_content: true
+      register: backend_health
+      until: backend_health is succeeded and backend_health.json.status == 'ok'
+      retries: 20
+      delay: 3
+      when: not ansible_check_mode
+
+    - name: Health check - frontend
+      ansible.builtin.uri:
+        url: "http://{{ health_host }}:{{ frontend_port }}/"
+      register: frontend_health
+      until: frontend_health is succeeded
+      retries: 20
+      delay: 3
+      when: not ansible_check_mode
+
+    - name: Deployment summary
+      ansible.builtin.debug:
+        msg: >-
+          {{ deploy_env }} deployed from {{ app_dir }} (images tagged {{ image_tag }}):
+          frontend http://{{ health_host }}:{{ frontend_port }} · API http://{{ health_host }}:{{ backend_port }}

@@ -1,0 +1,46 @@
+# Shared defaults. Override per host/group in inventory/hosts.ini or with -e.
+
+app_name: college-portal
+
+# dev | staging | production, from the inventory group the host belongs to
+deploy_env: "{{ group_names | intersect(['dev', 'staging', 'production']) | first }}"
+
+# Where the app is copied and run on the target
+app_dir: "{{ ansible_user_dir }}/{{ app_name }}/{{ deploy_env }}"
+compose_project: "{{ app_name }}-{{ deploy_env }}"
+
+# Ports published on the target (production defaults; dev/staging override in hosts.ini)
+backend_port: 8000
+frontend_port: 8080
+health_host: localhost
+
+# Image tag for college-portal-backend / -frontend. CI exports IMAGE_TAG (e.g. prod-<sha>).
+image_tag: "{{ lookup('env', 'IMAGE_TAG') | default(deploy_env, true) }}"
+
+# Rendered into .env
+app_env: "{{ deploy_env }}"
+database_url: ""          # empty -> SQLite in the container's data volume
+cors_origins: ""
+vite_api_url: ""          # empty -> SPA calls same-origin /api through nginx
+# JWT_SECRET from the controller's environment (CI secret); otherwise a random secret is
+# generated once per environment and kept on the controller in ansible/.secrets/ (gitignored).
+jwt_secret: "{{ lookup('env', 'JWT_SECRET') | default(lookup('password', playbook_dir ~ '/.secrets/' ~ deploy_env ~ '_jwt_secret chars=ascii_letters,digits length=48'), true) }}"
+
+# Set true on fresh Debian/Ubuntu VMs to apt-install Docker + the Compose plugin
+install_docker: false
+
+# Source files copied to the target (paths relative to the repo root)
+deploy_files:
+  - docker-compose.yml
+  - backend/Dockerfile
+  - backend/.dockerignore
+  - backend/requirements.txt
+  - backend/app
+  - frontend/Dockerfile
+  - frontend/.dockerignore
+  - frontend/nginx.conf
+  - frontend/package.json
+  - frontend/package-lock.json
+  - frontend/index.html
+  - frontend/vite.config.js
+  - frontend/src

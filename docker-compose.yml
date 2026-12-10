@@ -1,0 +1,33 @@
+# Values come from the shell or ./.env (see .env.example). Ansible renders .env per environment.
+name: college-portal
+
+services:
+  backend:
+    build: ./backend
+    image: college-portal-backend:${IMAGE_TAG:-latest}
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      JWT_SECRET: ${JWT_SECRET:-}
+      DATABASE_URL: ${DATABASE_URL:-sqlite:////data/portal.db}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    volumes:
+      - portal-data:/data
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-}
+    image: college-portal-frontend:${IMAGE_TAG:-latest}
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  portal-data:

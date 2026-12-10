@@ -1,0 +1,18 @@
+# secrets / local config
+.env
+ansible/.secrets/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.db
+
+# node
+node_modules/
+dist/
+
+# test reports
+newman-results.xml
+pytest-results.xml

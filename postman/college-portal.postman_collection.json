@@ -1,0 +1,207 @@
+{
+  "info": {
+    "_postman_id": "6f1c2a4e-3b7d-4c8e-9a51-2d0f7e8b1c01",
+    "name": "College Portal API",
+    "description": "Smoke and contract tests for the College Student Marks & Academic Portal. Run in order: the valid login stores {{auth_token}} for later requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health check",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"status === 'ok'\", () => pm.expect(pm.response.json().status).to.eql(\"ok\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{base_url}}/health", "host": ["{{base_url}}"], "path": ["health"] }
+      }
+    },
+    {
+      "name": "Login - valid credentials",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Response contains a JWT\", () => {",
+              "    pm.expect(body.access_token).to.be.a(\"string\");",
+              "    pm.expect(body.access_token.split(\".\")).to.have.lengthOf(3);",
+              "    pm.expect(body.token_type).to.eql(\"bearer\");",
+              "});",
+              "pm.test(\"Returns the logged-in student\", () => pm.expect(body.student.usn).to.eql(pm.environment.get(\"student_usn\")));",
+              "pm.environment.set(\"auth_token\", body.access_token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"usn\": \"{{student_usn}}\",\n  \"password\": \"{{student_password}}\"\n}"
+        },
+        "url": { "raw": "{{base_url}}/auth/login", "host": ["{{base_url}}"], "path": ["auth", "login"] }
+      }
+    },
+    {
+      "name": "Login - wrong password",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+              "pm.test(\"No token issued\", () => pm.expect(pm.response.json()).to.not.have.property(\"access_token\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"usn\": \"{{student_usn}}\",\n  \"password\": \"definitely-wrong-password\"\n}"
+        },
+        "url": { "raw": "{{base_url}}/auth/login", "host": ["{{base_url}}"], "path": ["auth", "login"] }
+      }
+    },
+    {
+      "name": "Marks - authenticated",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Has a non-empty course list\", () => pm.expect(body.courses).to.be.an(\"array\").that.is.not.empty);",
+              "pm.test(\"Every course has cie1, cie2, see, total, status\", () => {",
+              "    body.courses.forEach(c => pm.expect(c).to.include.all.keys(\"cie1\", \"cie2\", \"see\", \"total\", \"status\"));",
+              "});",
+              "pm.test(\"total = cie1 + cie2 + see\", () => {",
+              "    body.courses.forEach(c => pm.expect(c.total).to.eql(c.cie1 + c.cie2 + c.see));",
+              "});",
+              "pm.test(\"Has SGPA/CGPA summary\", () => {",
+              "    pm.expect(body.summary.cgpa).to.be.a(\"number\");",
+              "    pm.expect(body.summary.sgpa).to.be.an(\"array\").that.is.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{auth_token}}", "type": "string" }] },
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{base_url}}/marks", "host": ["{{base_url}}"], "path": ["marks"] }
+      }
+    },
+    {
+      "name": "Marks - no token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 401 or 403\", () => pm.expect(pm.response.code).to.be.oneOf([401, 403]));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{base_url}}/marks", "host": ["{{base_url}}"], "path": ["marks"] }
+      }
+    },
+    {
+      "name": "Attendance",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Non-empty array\", () => pm.expect(body).to.be.an(\"array\").that.is.not.empty);",
+              "pm.test(\"Each row has percentage and shortage flag\", () => {",
+              "    body.forEach(a => {",
+              "        pm.expect(a).to.include.all.keys(\"attended\", \"total\", \"percentage\", \"shortage\");",
+              "        pm.expect(a.shortage).to.eql(a.percentage < 75);",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{auth_token}}", "type": "string" }] },
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{base_url}}/attendance", "host": ["{{base_url}}"], "path": ["attendance"] }
+      }
+    },
+    {
+      "name": "Notices",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Non-empty array\", () => pm.expect(pm.response.json()).to.be.an(\"array\").that.is.not.empty);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{auth_token}}", "type": "string" }] },
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{base_url}}/notices", "host": ["{{base_url}}"], "path": ["notices"] }
+      }
+    },
+    {
+      "name": "Timetable",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Non-empty array\", () => pm.expect(pm.response.json()).to.be.an(\"array\").that.is.not.empty);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{auth_token}}", "type": "string" }] },
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{base_url}}/timetable", "host": ["{{base_url}}"], "path": ["timetable"] }
+      }
+    }
+  ]
+}

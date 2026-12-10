@@ -1,0 +1,47 @@
+name: Deploy - Production
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  # pytest + frontend lint/test/build + Newman Postman API tests
+  test:
+    uses: ./.github/workflows/ci-test.yml
+
+  deploy:
+    name: Build images + Ansible deploy (production)
+    needs: test
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      IMAGE_TAG: prod-${{ github.sha }}
+      # Repository/environment secret. If unset, Ansible generates a random secret for this run.
+      JWT_SECRET: ${{ secrets.PROD_JWT_SECRET }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build production images
+        run: |
+          docker compose build
+          docker image ls "college-portal-*"
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install Ansible
+        run: pip install ansible-core
+
+      - name: Ansible syntax check
+        run: ansible-playbook -i ansible/inventory/hosts.ini ansible/playbook.yml --syntax-check
+
+      - name: Deploy to production
+        run: ansible-playbook -i ansible/inventory/hosts.ini ansible/playbook.yml --limit production
