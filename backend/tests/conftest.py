@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from app.main import app  # noqa: E402
 
-PASSWORD = "Student@123"
+PASSWORD = "1234"
 
 
 @pytest.fixture(scope="session")
@@ -22,7 +22,7 @@ def client():
 
 @pytest.fixture(scope="session")
 def login(client):
-    def _login(usn="1RV22CS001", password=PASSWORD):
+    def _login(usn="1MS23AI001", password=PASSWORD):
         return client.post("/auth/login", json={"usn": usn, "password": password})
     return _login
 
