@@ -11,6 +11,17 @@ Students log in with their USN and see:
 - **Notices**: exam schedules, lab deadlines and other announcements.
 - **Timetable**: weekly class timetable and the SEE exam timetable.
 
+## Live demo
+
+| | URL |
+|---|---|
+| **Web app** (Vercel) | https://college-portal-devops.vercel.app |
+| **API** (Render) | https://college-portal-api-c9zf.onrender.com ([health](https://college-portal-api-c9zf.onrender.com/health) · [API docs](https://college-portal-api-c9zf.onrender.com/docs)) |
+
+**Demo login:** USN `1MS23AI001`, password `1234`. `1MS23AI002` and `1MS23AI003` also work with `1234` (see [Demo accounts](#demo-accounts)).
+
+> The API runs on Render's free tier, which sleeps after about 15 minutes without traffic. The first request after that can take 30–60 seconds, so wait if the first login is slow. Demo data is reset whenever the service restarts.
+
 ---
 
 ## Contents
