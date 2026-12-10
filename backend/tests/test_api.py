@@ -21,14 +21,14 @@ def test_login_valid(login):
     body = r.json()
     assert body["token_type"] == "bearer"
     assert len(body["access_token"].split(".")) == 3
-    assert body["student"]["usn"] == "1RV22CS001"
+    assert body["student"]["usn"] == "1MS23AI001"
 
 
 def test_login_is_case_insensitive_on_usn(login):
-    assert login(usn="1rv22cs002").status_code == 200
+    assert login(usn="1ms23ai002").status_code == 200
 
 
-@pytest.mark.parametrize("usn, password", [("1RV22CS001", "wrong-password"), ("1RV99XX999", "Student@123")])
+@pytest.mark.parametrize("usn, password", [("1MS23AI001", "wrong-password"), ("1RV99XX999", "1234")])
 def test_login_rejects_bad_credentials(login, usn, password):
     r = login(usn=usn, password=password)
     assert r.status_code == 401
@@ -48,13 +48,13 @@ def test_protected_routes_reject_garbage_token(client, path):
 
 
 def test_rejects_token_signed_with_other_secret(client):
-    token = jwt.encode({"sub": "1RV22CS001"}, "some-other-secret-that-is-long-enough", algorithm="HS256")
+    token = jwt.encode({"sub": "1MS23AI001"}, "some-other-secret-that-is-long-enough", algorithm="HS256")
     assert client.get("/marks", headers={"Authorization": f"Bearer {token}"}).status_code == 401
 
 
 def test_rejects_expired_token(client):
     past = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=2)
-    token = jwt.encode({"sub": "1RV22CS001", "exp": past}, security.JWT_SECRET, algorithm="HS256")
+    token = jwt.encode({"sub": "1MS23AI001", "exp": past}, security.JWT_SECRET, algorithm="HS256")
     assert client.get("/marks", headers={"Authorization": f"Bearer {token}"}).status_code == 401
 
 
@@ -77,7 +77,7 @@ def test_marks_breakdown(client, auth):
 
 
 def test_marks_reports_failures(client, login):
-    token = login(usn="1RV22CS003").json()["access_token"]
+    token = login(usn="1MS23AI003").json()["access_token"]
     body = client.get("/marks", headers={"Authorization": f"Bearer {token}"}).json()
     failed = {c["code"] for c in body["courses"] if c["status"] == "FAIL"}
     assert {"CS302", "CS402"} <= failed
@@ -87,7 +87,7 @@ def test_marks_reports_failures(client, login):
 # --- attendance / notices / timetable -------------------------------------
 
 def test_attendance(client, login):
-    token = login(usn="1RV22CS002").json()["access_token"]
+    token = login(usn="1MS23AI002").json()["access_token"]
     r = client.get("/attendance", headers={"Authorization": f"Bearer {token}"})
     assert r.status_code == 200
     rows = {a["code"]: a for a in r.json()}

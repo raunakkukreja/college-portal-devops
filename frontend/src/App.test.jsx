@@ -4,7 +4,7 @@ import App from "./App";
 import { Attendance, Marks } from "./views";
 
 const marksData = {
-  student: { usn: "1RV22CS001", name: "Aarav Sharma" },
+  student: { usn: "1MS23AI001", name: "Aarav Sharma" },
   courses: [
     { code: "CS401", name: "Algorithms", semester: 4, credits: 4, cie1: 24, cie2: 23, see: 46, total: 93,
       max_total: 100, percentage: 93, grade: "O", grade_point: 10, status: "PASS" },
@@ -28,8 +28,8 @@ function mockFetch(routes) {
 beforeEach(() => localStorage.clear());
 afterEach(() => vi.unstubAllGlobals());
 
-function signIn(password = "Student@123") {
-  fireEvent.change(screen.getByLabelText(/usn/i), { target: { value: "1RV22CS001" } });
+function signIn(password = "1234") {
+  fireEvent.change(screen.getByLabelText(/usn/i), { target: { value: "1MS23AI001" } });
   fireEvent.change(screen.getByLabelText(/password/i), { target: { value: password } });
   fireEvent.click(screen.getByRole("button", { name: /sign in/i }));
 }
