@@ -47,7 +47,7 @@ export default function Login({ onLogin }) {
         <button type="submit" disabled={busy}>
           {busy ? "Signing in…" : "Sign in"}
         </button>
-        {import.meta.env.DEV && <p className="muted small">Demo: 1RV22CS001 / Student@123</p>}
+        {import.meta.env.DEV && <p className="muted small">Demo: 1MS23AI001 / 1234</p>}
       </form>
     </div>
   );
